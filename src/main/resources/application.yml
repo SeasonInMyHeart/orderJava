@@ -1,0 +1,56 @@
+server:
+  port: 8081
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: family-ordering-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/family_ordering?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: never
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-expire: 86400000
+    issuer: family-ordering
+  upload:
+    path: uploads
+  cors:
+    allowed-origin-patterns:
+      - "https://*.season97.top"
+      - "http://localhost:*"
+      - "http://127.0.0.1:*"
+
+logging:
+  level:
+    com.family.ordering: info
