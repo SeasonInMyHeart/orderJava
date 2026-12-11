@@ -36,12 +36,21 @@ public class OrderController {
         return Result.success(orderService.create(request, principal));
     }
 
+    @Operation(summary = "修改今天未确认的点菜单")
+    @PatchMapping("/{id}")
+    public Result<OrderResponse> edit(@PathVariable Long id,
+                                      @Valid @RequestBody OrderCreateRequest request,
+                                      @AuthenticationPrincipal UserPrincipal principal) {
+        return Result.success(orderService.editMyOrder(id, request, principal));
+    }
+
     @Operation(summary = "查询我的点菜单")
     @GetMapping("/my")
     public Result<PageResponse<OrderResponse>> listMyOrders(@AuthenticationPrincipal UserPrincipal principal,
                                                             @RequestParam(defaultValue = "1") Long pageNo,
-                                                            @RequestParam(defaultValue = "10") Long pageSize) {
-        return Result.success(orderService.listMyOrders(principal, pageNo, pageSize));
+                                                            @RequestParam(defaultValue = "10") Long pageSize,
+                                                            @RequestParam(defaultValue = "false") boolean today) {
+        return Result.success(orderService.listMyOrders(principal, pageNo, pageSize, today));
     }
 
     @Operation(summary = "查询我的点菜单详情")

@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS chef_order_reminder (
+    user_id BIGINT PRIMARY KEY,
+    app_id VARCHAR(64) NOT NULL,
+    template_id VARCHAR(128) NOT NULL,
+    open_id VARCHAR(128) NOT NULL,
+    armed TINYINT(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

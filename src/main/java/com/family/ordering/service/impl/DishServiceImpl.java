@@ -124,7 +124,6 @@ public class DishServiceImpl implements DishService {
         ensureCategoryExists(request.getCategoryId());
         Dish dish = new Dish();
         fillSimpleDish(dish, request);
-        dish.setDescription(null);
         dish.setPrice(java.math.BigDecimal.ZERO);
         dish.setStatus(1);
         dishMapper.insert(dish);
@@ -212,6 +211,9 @@ public class DishServiceImpl implements DishService {
     private void fillSimpleDish(Dish dish, DishSimpleSaveRequest request) {
         dish.setCategoryId(request.getCategoryId());
         dish.setName(request.getName());
+        if (request.getDescription() != null) {
+            dish.setDescription(request.getDescription());
+        }
         dish.setRemark(request.getRemark());
         dish.setImageUrl(request.getImageUrl());
         dish.setSortOrder(request.getRank() == null ? 0 : request.getRank());
@@ -240,6 +242,7 @@ public class DishServiceImpl implements DishService {
                 .categoryName(category == null ? null : category.getName())
                 .imageUrl(dish.getImageUrl())
                 .name(dish.getName())
+                .description(dish.getDescription())
                 .remark(dish.getRemark())
                 .rank(dish.getSortOrder())
                 .build();

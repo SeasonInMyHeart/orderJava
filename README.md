@@ -85,6 +85,24 @@ Swagger UI：
 
 先执行 [建表脚本](src/main/resources/sql/schema.sql)，再以 prod 配置启动。prod 不会自动执行 SQL。新库可通过 BOOTSTRAP_ADMIN_PASSWORD 创建初始管理员。已有库会保留账号、密码和角色；历史默认密码需通过自己的管理流程更换。重新生成 JWT 密钥后，现有会话需重新登录。
 
+## 微信点单提醒
+
+1. 在微信公众平台添加适用于点单提醒的一次性订阅模板。选用一个短文本字段，时间字段可选。字段名和字段数量与后台配置一致。
+2. 在生产库执行 [提醒表脚本](src/main/resources/sql/chef-order-reminder.sql)，例如 mysql -u <用户名> -p <库名> < src/main/resources/sql/chef-order-reminder.sql。显式启用 dev 时启动会建表。
+3. 在 Java 服务环境中配置以下变量。
+
+| 环境变量 | 用途 |
+| --- | --- |
+| APP_WECHAT_ORDER_APP_ID | 与发布的小程序一致的微信 AppID |
+| APP_WECHAT_ORDER_APP_SECRET | 微信 AppSecret，仅注入服务端 |
+| APP_WECHAT_ORDER_CHEF_USERNAME | 接收提醒的现有 CHEF 账号用户名 |
+| APP_WECHAT_ORDER_TEMPLATE_ID | 一次性订阅模板 ID |
+| APP_WECHAT_ORDER_TEXT_KEY | 模板的短文本字段，例如 thing1 |
+| APP_WECHAT_ORDER_TIME_KEY | 可选的时间或日期字段，例如 time2 或 date2 |
+| APP_WECHAT_ORDER_MINIPROGRAM_STATE | 默认 formal，真机联调时可按目标版本使用 developer 或 trial |
+
+厨师用指定账号打开小程序的「家人点菜」，点击「订阅一次提醒」并在微信弹窗授权。家人下单成功后，服务尝试发送一条提醒，点击通知打开厨师点菜页。每次重新订阅仅对应下一笔点单；微信拒绝或发送失败时，可以重新订阅，点单仍保存在列表。Java 服务要能访问 api.weixin.qq.com。微信公众平台如果启用了服务器 IP 白名单，把服务的出口 IP 加入其中。
+
 ## 6. Maven 打包命令
 
 ```bash

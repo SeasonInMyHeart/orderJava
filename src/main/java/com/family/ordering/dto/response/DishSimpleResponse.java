@@ -17,6 +17,8 @@ public class DishSimpleResponse {
 
     private String name;
 
+    private String description;
+
     private String remark;
 
     private Integer rank;

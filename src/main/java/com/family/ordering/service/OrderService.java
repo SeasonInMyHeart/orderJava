@@ -9,7 +9,9 @@ public interface OrderService {
 
     OrderResponse create(OrderCreateRequest request, UserPrincipal principal);
 
-    PageResponse<OrderResponse> listMyOrders(UserPrincipal principal, Long pageNo, Long pageSize);
+    OrderResponse editMyOrder(Long id, OrderCreateRequest request, UserPrincipal principal);
+
+    PageResponse<OrderResponse> listMyOrders(UserPrincipal principal, Long pageNo, Long pageSize, boolean todayOnly);
 
     OrderResponse getMyOrder(Long id, UserPrincipal principal);
 

@@ -39,6 +39,14 @@ springdoc:
     path: /v3/api-docs
 
 app:
+  wechat-order:
+    app-id: ${APP_WECHAT_ORDER_APP_ID:}
+    app-secret: ${APP_WECHAT_ORDER_APP_SECRET:}
+    chef-username: ${APP_WECHAT_ORDER_CHEF_USERNAME:}
+    template-id: ${APP_WECHAT_ORDER_TEMPLATE_ID:}
+    text-key: ${APP_WECHAT_ORDER_TEXT_KEY:}
+    time-key: ${APP_WECHAT_ORDER_TIME_KEY:}
+    miniprogram-state: ${APP_WECHAT_ORDER_MINIPROGRAM_STATE:formal}
   jwt:
     secret: ${JWT_SECRET}
     access-token-expire: 86400000

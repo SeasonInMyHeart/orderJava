@@ -482,3 +482,9 @@
 - PATCH /api/admin/categories/sort 接收 {"items":[{"id":3,"sortOrder":1},{"id":2,"sortOrder":2}]}。提交的分类在其原有位置之间重新排序，其他分类保持相对顺序。
 - 订单列表返回 records、total、pageNo、pageSize 和 pages，默认每页 10 条。
 - PATCH /api/admin/orders/{id}/status 接收 {"status":"COMPLETED"}。待处理可接单或取消，已接单可完成，已完成和已取消为终态。状态冲突通过统一响应体的 code 409 返回。
+
+## 当天点单和家庭菜谱
+
+- GET /api/orders/my 可选 today=true，以北京时间当日筛选当前账号的点单。
+- PATCH /api/orders/{id} 接收 remark 和 items。仅允许点单人修改当天未确认的点单，已确认或跨日返回业务码 409。修改保留订单 ID 和订单号，并更新该点单的明细和金额，不重复触发新点单提醒。
+- 简版菜谱录入同时支持 description（做法）和 remark（家里做菜备注），上限分别为 500 字和 255 字。老版客户端省略 description 时保留原做法；空字符串可清空做法。

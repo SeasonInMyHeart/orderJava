@@ -21,13 +21,17 @@ import com.family.ordering.mapper.UserMapper;
 import com.family.ordering.security.UserPrincipal;
 import com.family.ordering.service.OrderService;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.family.ordering.service.wechat.OrderReminderService.OrderCreated;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,12 +39,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
+    private static final ZoneId FAMILY_ZONE = ZoneId.of("Asia/Shanghai");
     private static final Set<String> ALLOWED_STATUSES = Set.of("PENDING", "ACCEPTED", "COMPLETED", "CANCELLED");
 
     private final FoodOrderMapper orderMapper;
     private final FoodOrderItemMapper orderItemMapper;
     private final DishMapper dishMapper;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -49,17 +55,45 @@ public class OrderServiceImpl implements OrderService {
         FoodOrder order = new FoodOrder();
         order.setOrderNo("FO" + UUID.randomUUID().toString().replace("-", ""));
         order.setUserId(user.getId());
-        order.setContactName(request.getContactName());
+        order.setContactName(request.getContactName() == null || request.getContactName().isBlank()
+                ? user.getNickname() : request.getContactName());
         order.setContactPhone(request.getContactPhone());
         order.setRemark(request.getRemark());
         order.setStatus("PENDING");
         order.setTotalQuantity(0);
         order.setTotalAmount(BigDecimal.ZERO);
         orderMapper.insert(order);
+        saveOrderItems(order, request.getItems());
+        events.publishEvent(new OrderCreated(order.getId(), LocalDateTime.now()));
+        return toResponse(order, true);
+    }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderResponse editMyOrder(Long id, OrderCreateRequest request, UserPrincipal principal) {
+        User user = currentUser(principal);
+        FoodOrder order = orderMapper.selectOne(new LambdaQueryWrapper<FoodOrder>()
+                .eq(FoodOrder::getId, id)
+                .eq(FoodOrder::getUserId, user.getId())
+                .last("FOR UPDATE"));
+        if (order == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "点单不存在");
+        }
+        LocalDate today = LocalDate.now(FAMILY_ZONE);
+        if (!"PENDING".equals(order.getStatus()) || !today.equals(order.getCreatedAt().toLocalDate())) {
+            throw new BusinessException(ResultCode.CONFLICT, "只有今天未确认的点单可以修改");
+        }
+
+        order.setRemark(request.getRemark() == null ? "" : request.getRemark());
+        orderItemMapper.delete(new LambdaQueryWrapper<FoodOrderItem>().eq(FoodOrderItem::getOrderId, id));
+        saveOrderItems(order, request.getItems());
+        return toResponse(order, true);
+    }
+
+    private void saveOrderItems(FoodOrder order, List<OrderItemCreateRequest> items) {
         int totalQuantity = 0;
         BigDecimal totalAmount = BigDecimal.ZERO;
-        for (OrderItemCreateRequest itemRequest : request.getItems()) {
+        for (OrderItemCreateRequest itemRequest : items) {
             Dish dish = dishMapper.selectById(itemRequest.getDishId());
             if (dish == null || dish.getStatus() == null || dish.getStatus() != 1) {
                 throw new BusinessException(ResultCode.BAD_REQUEST, "菜品不可点或不存在：" + itemRequest.getDishId());
@@ -81,15 +115,18 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalQuantity(totalQuantity);
         order.setTotalAmount(totalAmount);
         orderMapper.updateById(order);
-        return toResponse(order, true);
     }
 
     @Override
-    public PageResponse<OrderResponse> listMyOrders(UserPrincipal principal, Long pageNo, Long pageSize) {
+    public PageResponse<OrderResponse> listMyOrders(UserPrincipal principal, Long pageNo, Long pageSize, boolean todayOnly) {
         User user = currentUser(principal);
-        Page<FoodOrder> page = orderMapper.selectPage(
-                Page.of(safePageNo(pageNo), safePageSize(pageSize)),
-                baseOrder().eq(FoodOrder::getUserId, user.getId()));
+        LambdaQueryWrapper<FoodOrder> query = baseOrder().eq(FoodOrder::getUserId, user.getId());
+        if (todayOnly) {
+            LocalDate today = LocalDate.now(FAMILY_ZONE);
+            query.ge(FoodOrder::getCreatedAt, today.atStartOfDay())
+                    .lt(FoodOrder::getCreatedAt, today.plusDays(1).atStartOfDay());
+        }
+        Page<FoodOrder> page = orderMapper.selectPage(Page.of(safePageNo(pageNo), safePageSize(pageSize)), query);
         return toPageResponse(page);
     }
 
